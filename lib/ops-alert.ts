@@ -5,8 +5,8 @@
 // Body-nya berisi `text` (Telegram & Slack) dan `content` (Discord), jadi webhook mana
 // pun dari ketiganya bisa dipakai tanpa ubah kode. Kosong = fitur ini mati.
 //
-// Webhook yang sama dipakai deploy.yml dan uptime.yml (diambil dari secret GitHub
-// dengan nama yang sama), jadi satu grup menerima semua kabar situs.
+// Webhook yang sama dipakai deploy.yml dan cek situs di Marlblue/website-ops (diambil
+// dari secret GitHub dengan nama yang sama), jadi satu grup menerima semua kabar situs.
 
 // Kegagalan seperti secret yang tidak cocok berulang di tiap submit sampai diperbaiki;
 // satu pesan per jam per jenis masalah cukup tanpa membuat grupnya dibisukan.
