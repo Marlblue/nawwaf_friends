@@ -90,5 +90,8 @@ Telegram.
 - `NEXT_PUBLIC_*` dibaca saat build, jadi diisi sebagai repository Variables GitHub.
 - Secrets SSH-nya tercantum di komentar pembuka `deploy.yml`.
 
-`.github/workflows/uptime.yml` mengecek situs tiap 30 menit dan mengabari grup Telegram
-kalau mati.
+Situs dipantau dari luar repo ini: UptimeRobot mengecek tiap 5 menit dan mengabari lewat
+email, sedangkan workflow di `Marlblue/website-ops` mengecek situs (termasuk halaman parkir
+domain), link rusak, dan masa berlaku domain, lalu mengabari grup Telegram. Ketiganya dulu
+ada di repo ini (`uptime.yml`, `cek-link.yml`, `domain.yml`) dan dipindah 1 Desember 2026
+supaya semua situs klien dipantau dari satu tempat.
