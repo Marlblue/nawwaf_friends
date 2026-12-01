@@ -5,7 +5,7 @@
 # Secrets repo: SSH_HOST, SSH_PORT, SSH_USER, SSH_PRIVATE_KEY, OPS_ALERT_WEBHOOK_URL (opsional, kabar ke Telegram)
 # Env var form (COLLAB_SCRIPT_URL, dst.) dan SANITY_REVALIDATE_SECRET tetap diisi di cPanel.
 # Variables repo: NEXT_PUBLIC_SANITY_PROJECT_ID, NEXT_PUBLIC_SANITY_DATASET (dipakai saat build).
-name: Deploy ke cPanel
+name: Deploy ke DomaiNesia
 
 on:
   push:
