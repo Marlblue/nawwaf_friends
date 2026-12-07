@@ -19,6 +19,11 @@ concurrency:
 env:
   APP_DIR: nawwafresto # Application root di Setup Node.js App, relatif ke home
 
+# Tidak ada langkah yang menulis ke repo lewat GITHUB_TOKEN, dan repo ini publik:
+# token dibatasi baca saja supaya action pihak ketiga tidak mewarisi izin tulis.
+permissions:
+  contents: read
+
 jobs:
   deploy:
     # Dipaku ke 24.04, sama seperti kalih-signature dan sdbi: ubuntu-latest pindah ke
