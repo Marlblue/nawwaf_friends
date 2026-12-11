@@ -13,7 +13,7 @@ const app = path.join(out, "app");
 const zip = path.join(out, "nawwaf-cpanel.zip");
 
 if (!existsSync(path.join(standalone, "server.js"))) {
-  console.error("Belum ada .next/standalone/server.js — jalankan `pnpm build` dulu.");
+  console.error("Belum ada .next/standalone/server.js. Jalankan `pnpm build` dulu.");
   process.exit(1);
 }
 
