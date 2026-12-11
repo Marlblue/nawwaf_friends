@@ -8,7 +8,7 @@ kolaborasi disimpan ke Google Sheet lewat Google Apps Script. Dihosting di Domai
 sebagai aplikasi Node.js di cPanel (Passenger), bukan Vercel. Deploy otomatis setiap
 push ke `main`.
 
-Stack dan cara deploy-nya sama dengan kalih-signature dan sdbi, jadi perbaikan di salah
+Stack dan cara deploy-nya sama dengan arasi, kalih-signature, dan sdbi, jadi perbaikan di salah
 satunya biasanya bisa dipakai juga di sini.
 
 ## Menjalankan secara lokal
@@ -28,7 +28,7 @@ mengisinya di produksi. Setiap menambah env var baru, tambahkan juga di sana.
 | ------------------- | ---------------------------------------------------------------- |
 | `pnpm dev`          | Server pengembangan                                              |
 | `pnpm lint`         | ESLint                                                           |
-| `pnpm typecheck`    | `tsc --noEmit`                                                   |
+| `pnpm typecheck`    | `next typegen` (tipe route) lalu `tsc --noEmit`                  |
 | `pnpm test`         | Unit test `lib/**/*.test.ts` (test runner bawaan Node lewat tsx)  |
 | `pnpm cek:audit`    | Audit dependensi yang melayani pengunjung saja, bukan pohon Sanity |
 | `pnpm build:cpanel` | Build produksi lalu rakit bundel cPanel di `deploy/`              |
@@ -88,7 +88,17 @@ Telegram.
 - Env var server (URL Apps Script, `FORMS_SHARED_SECRET`, `SANITY_REVALIDATE_SECRET`,
   `OPS_ALERT_WEBHOOK_URL`) diisi di cPanel > Setup Node.js App.
 - `NEXT_PUBLIC_*` dibaca saat build, jadi diisi sebagai repository Variables GitHub.
-- Secrets SSH-nya tercantum di komentar pembuka `deploy.yml`.
+- Secrets SSH-nya tercantum di komentar pembuka `deploy.yml`. `SSH_KNOWN_HOSTS` opsional
+  tapi disarankan: isi dengan keluaran `ssh-keyscan -4 -p <port> <host>` yang sudah
+  dicocokkan dengan sidik jari di cPanel > SSH Access. Tanpa itu host key diterima apa
+  adanya setiap deploy.
+
+Versi baru dirakit di `~/nawwafresto.incoming`, lalu ditukar dengan `~/nawwafresto`; versi
+sebelumnya disimpan sebagai `~/nawwafresto.previous`. Kalau situs tidak membalas setelah
+restart, workflow menukarnya balik sendiri dan build yang gagal disimpan sebagai
+`~/nawwafresto.gagal` untuk diperiksa. Rollback manual (misalnya bug yang baru ketahuan
+setelah deploy hijau):
+`cd ~ && rm -rf nawwafresto.gagal && mv nawwafresto nawwafresto.gagal && mv nawwafresto.previous nawwafresto && touch nawwafresto/tmp/restart.txt`.
 
 Situs dipantau dari luar repo ini: UptimeRobot mengecek tiap 5 menit dan mengabari lewat
 email, sedangkan workflow di `Marlblue/website-ops` mengecek situs (termasuk halaman parkir

@@ -2,7 +2,8 @@
 # Build dilakukan di runner GitHub (RAM shared hosting tidak cukup untuk next build),
 # lalu hasilnya dikirim lewat SSH dan aplikasinya di-restart.
 #
-# Secrets repo: SSH_HOST, SSH_PORT, SSH_USER, SSH_PRIVATE_KEY, OPS_ALERT_WEBHOOK_URL (opsional, kabar ke Telegram)
+# Secrets repo: SSH_HOST, SSH_PORT, SSH_USER, SSH_PRIVATE_KEY, OPS_ALERT_WEBHOOK_URL (opsional, kabar ke Telegram),
+# SSH_KNOWN_HOSTS (opsional, host key server yang disematkan; lihat langkah Siapkan SSH).
 # Env var form (COLLAB_SCRIPT_URL, dst.) dan SANITY_REVALIDATE_SECRET tetap diisi di cPanel.
 # Variables repo: NEXT_PUBLIC_SANITY_PROJECT_ID, NEXT_PUBLIC_SANITY_DATASET (dipakai saat build).
 name: Deploy ke DomaiNesia
@@ -32,6 +33,9 @@ jobs:
     # pull request, tempat kegagalannya murah. Kembalikan ke ubuntu-latest begitu
     # ci.yml hijau di Ubuntu 26 selama beberapa minggu.
     runs-on: ubuntu-24.04
+    # Biasanya selesai dalam 5 menit. Batas ini supaya SSH yang menggantung tidak memakan
+    # jatah menit Actions sampai batas bawaan 6 jam, sambil menahan antrean deploy berikutnya.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -62,54 +66,128 @@ jobs:
           NEXT_PUBLIC_SANITY_PROJECT_ID: ${{ vars.NEXT_PUBLIC_SANITY_PROJECT_ID }}
           NEXT_PUBLIC_SANITY_DATASET: ${{ vars.NEXT_PUBLIC_SANITY_DATASET }}
 
-      # -4 di semua koneksi SSH: runner GitHub tidak punya rute IPv6, jadi kalau host
-      # ter-resolve ke IPv6 koneksinya gagal "Network is unreachable".
+      # Semua langkah SSH sesudah ini cukup memanggil host `server`: alamat, port, user, dan
+      # kunci ditulis sekali ke ~/.ssh/config. Rahasianya lewat env, bukan ${{ }} di badan
+      # skrip, karena nilai yang disisipkan ke `run` ikut diurai shell.
+      # AddressFamily inet: runner GitHub tidak punya rute IPv6.
       - name: Siapkan SSH
+        env:
+          SSH_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          # Opsional, sama seperti CPANEL_SSH_KNOWN_HOSTS di sdbi. Kalau diisi, host key-nya
+          # disematkan dan pemeriksaan host jadi berarti. Tanpa itu ssh-keyscan memercayai
+          # kunci apa pun yang diserahkan host saat itu juga. Isi dengan keluaran:
+          #   ssh-keyscan -4 -p <port> <host>
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
         run: |
           mkdir -p ~/.ssh
-          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -4 -p "${{ secrets.SSH_PORT }}" "${{ secrets.SSH_HOST }}" >> ~/.ssh/known_hosts
+          if ! grep -q 'BEGIN .*PRIVATE KEY' ~/.ssh/deploy_key; then
+            echo "::error::SSH_PRIVATE_KEY tidak berisi kunci privat yang utuh (baris BEGIN sampai END)."
+            exit 1
+          fi
+          printf 'Host server\n  HostName %s\n  Port %s\n  User %s\n  IdentityFile ~/.ssh/deploy_key\n  AddressFamily inet\n  StrictHostKeyChecking yes\n  BatchMode yes\n' \
+            "$SSH_HOST" "$SSH_PORT" "$SSH_USER" > ~/.ssh/config
 
+          if [ -n "$SSH_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$SSH_KNOWN_HOSTS" >> ~/.ssh/known_hosts
+            echo "known_hosts: disematkan dari SSH_KNOWN_HOSTS"
+            exit 0
+          fi
+          echo "::warning::SSH_KNOWN_HOSTS belum diisi; host key diambil lewat ssh-keyscan tanpa verifikasi."
+          # Diulang karena shared host kadang menolak sesaat. Keluaran kosong dihitung gagal:
+          # saat koneksi ditolak, ssh-keyscan diam dan tetap keluar dengan status 0.
+          for attempt in 1 2 3; do
+            if ssh-keyscan -4 -T 10 -p "$SSH_PORT" "$SSH_HOST" > keyscan.out 2> keyscan.err && [ -s keyscan.out ]; then
+              cat keyscan.out >> ~/.ssh/known_hosts
+              exit 0
+            fi
+            sed 's/^/  /' keyscan.err
+            sleep $(( attempt * 5 ))
+          done
+          echo "::error::Tidak bisa mengambil host key SSH setelah 3 percobaan."
+          exit 1
+
+      # Versi baru dirakit di folder sendiri, baru ditukar dengan yang sedang jalan. Dulu rsync
+      # langsung menimpa folder app yang hidup: selama upload app-nya campuran dua build, dan
+      # kalau situsnya tidak naik tidak ada versi lama untuk dikembalikan.
+      #
+      # `cp -al` menyalin folder lama sebagai hard link (instan, nyaris tanpa ruang disk), jadi
+      # rsync tetap hanya mengirim berkas yang berubah. rsync menulis berkas yang berubah ke
+      # berkas baru lalu mengganti namanya, bukan menimpa isinya, sehingga salinan di folder
+      # lama tidak ikut berubah. --delete menyamakan isinya dengan hasil build; tmp/ (restart
+      # Passenger) dan log dibiarkan.
       - name: Upload ke server
-        # --delete menyamakan folder app dengan hasil build; tmp/ (restart Passenger) dan log dibiarkan.
         run: |
+          ssh server "set -e; rm -rf ${APP_DIR}.incoming ${APP_DIR}.gagal; if [ -d ${APP_DIR} ]; then cp -al ${APP_DIR} ${APP_DIR}.incoming; else mkdir -p ${APP_DIR}.incoming; fi"
           rsync -az --delete \
             --exclude 'tmp/' --exclude '*.log' \
-            -e "ssh -4 -i ~/.ssh/deploy_key -p ${{ secrets.SSH_PORT }}" \
-            deploy/app/ "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:${APP_DIR}/"
+            deploy/app/ "server:${APP_DIR}.incoming/"
+          # Upload yang tidak lengkap berhenti di sini; versi lama masih utuh dan tetap melayani.
+          ssh server "test -f ${APP_DIR}.incoming/server.js && test -d ${APP_DIR}.incoming/.next/static"
 
       - name: Salin file statis ke public_html
         # LiteSpeed menyajikan berkas yang ada di public_html sendiri dan hanya meneruskan sisanya
         # ke Passenger. Tanpa salinan ini, tiap JS/CSS/gambar (±40 per halaman) dilayani Node, dan
         # batas proses akun cPanel membalas sebagian dengan 508 saat cache dingin. Sebelum restart,
         # supaya HTML baru tidak merujuk chunk yang belum ada. Tanpa --delete: chunk lama masih
-        # diminta tab yang terbuka sebelum deploy; yang lebih dari 14 hari dibuang di bawah.
+        # diminta tab yang terbuka sebelum deploy (dan oleh versi lama kalau terjadi rollback);
+        # yang lebih dari 14 hari dibuang di bawah.
         # Salinan di APP_DIR tetap ada sebagai cadangan (Next melayaninya kalau berkas di sini hilang).
         run: |
-          SSH="ssh -4 -i ~/.ssh/deploy_key -p ${{ secrets.SSH_PORT }}"
-          DEST="${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:public_html"
           # rsync tidak membuat folder induk yang belum ada (_next/ di deploy pertama).
           # default.html: halaman sambutan bawaan DomaiNesia ("Your website is ready to be launched"),
           # masih bisa dibuka publik di /default.html. Situs tidak memakainya.
-          $SSH "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}" "mkdir -p public_html/_next/static public_html/_img && rm -f public_html/default.html"
-          rsync -az -e "$SSH" deploy/app/.next/static/ "$DEST/_next/static/"
-          rsync -az -e "$SSH" deploy/app/public/ "$DEST/"
-          rsync -az -e "$SSH" scripts/cpanel/static.htaccess "$DEST/_next/.htaccess"
-          rsync -az -e "$SSH" scripts/cpanel/static.htaccess "$DEST/_img/.htaccess"
-          $SSH "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}"             "find public_html/_next/static -type f -mtime +14 -delete; find public_html/_next/static -type d -empty -delete"
+          ssh server "mkdir -p public_html/_next/static public_html/_img && rm -f public_html/default.html"
+          rsync -az deploy/app/.next/static/ "server:public_html/_next/static/"
+          rsync -az deploy/app/public/ "server:public_html/"
+          rsync -az scripts/cpanel/static.htaccess "server:public_html/_next/.htaccess"
+          rsync -az scripts/cpanel/static.htaccess "server:public_html/_img/.htaccess"
+          ssh server "find public_html/_next/static -type f -mtime +14 -delete; find public_html/_next/static -type d -empty -delete"
 
-      - name: Restart aplikasi
-        # Passenger me-restart app Node saat tmp/restart.txt disentuh.
+      # Jendela tanpa folder app tinggal di antara dua `mv`. Proses yang sedang jalan tidak
+      # terganggu (ia memegang folder lamanya, yang kini bernama .previous) sampai Passenger
+      # me-restart-nya karena tmp/restart.txt disentuh. Versi lama disimpan sampai deploy
+      # berikutnya sebagai jalan kembali.
+      - name: Tukar versi dan restart
+        id: tukar
         run: |
-          ssh -4 -i ~/.ssh/deploy_key -p "${{ secrets.SSH_PORT }}" \
-            "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}" \
-            "mkdir -p ${APP_DIR}/tmp && touch ${APP_DIR}/tmp/restart.txt"
+          ssh server "set -e; rm -rf ${APP_DIR}.previous; if [ -d ${APP_DIR} ]; then mv ${APP_DIR} ${APP_DIR}.previous; fi; mv ${APP_DIR}.incoming ${APP_DIR}; mkdir -p ${APP_DIR}/tmp; touch ${APP_DIR}/tmp/restart.txt"
 
+      # Dulu cuma `sleep 5` lalu satu curl, jadi restart yang butuh lebih dari 5 detik dicatat
+      # gagal, dan halaman parkir hosting yang berstatus 200 dicatat berhasil. Penanda nama situs
+      # membuktikan yang membalas memang aplikasi ini.
       - name: Cek situs
         run: |
-          sleep 5
-          curl -fsS -o /dev/null -w "nawwafresto.com: %{http_code}\n" https://nawwafresto.com/
+          for attempt in $(seq 1 12); do
+            if curl -fsS --max-time 15 https://nawwafresto.com/ | grep -qF "Nawwaf &amp; Friends"; then
+              echo "OK: nawwafresto.com membalas."; exit 0
+            fi
+            echo "percobaan $attempt: belum, ulangi 10 detik lagi"
+            sleep 10
+          done
+          echo "::error::nawwafresto.com tidak membalas halaman situs dalam 2 menit."
+          exit 1
+
+      # Hanya kalau versi baru sudah ditukar lalu ada langkah yang gagal sesudahnya. Build yang
+      # gagal disimpan sebagai .gagal untuk diperiksa (log-nya ikut), dan dibuang deploy
+      # berikutnya. Job-nya tetap merah: rollback memulihkan situs, bukan membenarkan build-nya.
+      - name: Kembalikan versi sebelumnya
+        id: rollback
+        if: failure() && steps.tukar.outcome == 'success'
+        run: |
+          ssh server "set -e; test -d ${APP_DIR}.previous; rm -rf ${APP_DIR}.gagal; mv ${APP_DIR} ${APP_DIR}.gagal; mv ${APP_DIR}.previous ${APP_DIR}; mkdir -p ${APP_DIR}/tmp; touch ${APP_DIR}/tmp/restart.txt"
+          for attempt in $(seq 1 12); do
+            if curl -fsS --max-time 15 https://nawwafresto.com/ | grep -qF "Nawwaf &amp; Friends"; then
+              echo "OK: versi sebelumnya melayani lagi."; exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Versi sebelumnya juga tidak membalas. Masalahnya kemungkinan di server, bukan di build."
+          exit 1
 
       # Kabar hasil deploy ke grup. `always()` supaya tetap jalan saat langkah di atas gagal.
       # Pesan commit dibaca lewat env, bukan interpolasi, supaya tidak bisa menyisipkan perintah.
@@ -118,6 +196,7 @@ jobs:
         if: always()
         env:
           JOB_STATUS: ${{ job.status }}
+          ROLLBACK: ${{ steps.rollback.outcome }}
           COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
           COMMIT_SHA: ${{ github.sha }}
           ACTOR: ${{ github.actor }}
@@ -131,6 +210,11 @@ jobs:
             cancelled) TEXT="Deploy DIBATALKAN: $SUBJECT ($SHORT_SHA). $RUN_URL" ;;
             *) TEXT="Deploy GAGAL: $SUBJECT ($SHORT_SHA). Cek log: $RUN_URL" ;;
           esac
+          if [ "$ROLLBACK" = "success" ]; then
+            TEXT="$TEXT Situs sudah dikembalikan ke versi sebelumnya."
+          elif [ "$ROLLBACK" = "failure" ]; then
+            TEXT="$TEXT Rollback otomatis juga GAGAL, situs perlu dicek sekarang."
+          fi
           echo "teks=$TEXT" >> "$GITHUB_OUTPUT"
 
       # continue-on-error: kabar yang memantul tidak boleh memerahkan deploy yang berhasil,
