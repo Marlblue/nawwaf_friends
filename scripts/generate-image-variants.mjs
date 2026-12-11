@@ -4,7 +4,7 @@
 // serentak; sebagian dibalas 508 karena batas proses akun. Pola yang sama dengan sdbi.
 //
 // Hasil: public/_img/w<lebar>/<path asli>.webp, ikut di-commit.
-// Manifest: lib/localImageVariants.ts — lebar varian terbesar dan hash pendek tiap sumber,
+// Manifest: lib/localImageVariants.ts: lebar varian terbesar dan hash pendek tiap sumber,
 // dibaca lib/image-loader.ts (yang juga jalan di browser, jadi tidak bisa membaca disk).
 //
 // Pemakaian: node scripts/generate-image-variants.mjs (dijalankan otomatis oleh build:cpanel).
