@@ -45,6 +45,8 @@ app/api/              Route handler form kolaborasi/komunitas dan webhook revali
 components/           Komponen halaman; components/forms berisi field form
 lib/site.ts           Nama, kontak, WhatsApp, alamat, jam buka, ID GTM
 lib/menu.ts           Katalog menu dan harga
+lib/musim.ts          Tanggal tampilan Ramadhan dan Lebaran
+lib/ramadhan.ts       Menu dan paket reservasi di /ramadhan
 lib/forms/            Validasi, honeypot, dan pengiriman ke Apps Script
 lib/sanity/           Client, query GROQ, dan helper gambar Sanity
 lib/ops-alert.ts      Kabar ke grup Telegram
@@ -53,6 +55,18 @@ scripts/apps-script/  Isi Google Apps Script per form, bukan kode yang ikut di-b
 
 Pesanan menu tidak disimpan di server: keranjang dirakit di browser lalu dikirim
 sebagai pesan WhatsApp.
+
+## Tampilan Ramadhan dan Lebaran
+
+Beranda dan `/hubungi` (halaman link in bio) berganti sendiri menurut tanggal di
+`lib/musim.ts`: ajakan ke `/ramadhan` selama masa promosi, lalu ucapan Idulfitri. Setiap tahun
+tambahkan satu baris di sana. Yang diisi menyusul: `ditetapkan` setelah sidang isbat, dan
+`libur` setelah tanggal libur resto diputuskan.
+
+`/ramadhan` selalu bisa dibuka; form reservasinya tertutup sendiri sesudah hari terakhir
+Ramadhan. Harga paket dihitung dari `lib/menu.ts`. Untuk melihat temanya di luar tanggalnya, isi
+`TEMA_MUSIM=ramadhan` atau `lebaran` di `.env.local`. Gambar gerbangnya dirender dari
+`scripts/gerbang-render.py` (Blender).
 
 ## Artikel (Sanity)
 

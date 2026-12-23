@@ -52,3 +52,28 @@ test("pencarian artikel tanpa hasil", async ({ page }) => {
   await expect(page).toHaveURL(/\/artikel$/);
   await expect(page.getByRole("searchbox", { name: "Cari artikel" })).toHaveValue("");
 });
+
+test("ramadhan: paket dan tanggal tersusun jadi pesan WhatsApp", async ({ page }) => {
+  await catatJendelaBaru(page);
+  await page.goto("/ramadhan");
+  await expect(page.locator("h1")).toHaveCount(1);
+  // Formnya hilang sendiri sesudah Ramadhan (lib/musim.ts), dan itu bukan kerusakan.
+  test.skip((await page.locator("#reservasi").count()) === 0, "reservasi Ramadhan sedang ditutup");
+
+  await page.getByRole("radio", { name: /Private Room/ }).check();
+  await expect(page.locator("#rsv-orang")).toHaveValue("20");
+  await page.locator("#rsv-tanggal").fill((await page.locator("#rsv-tanggal").getAttribute("max"))!);
+  await page.locator("#rsv-nama").fill("Tes Otomatis");
+
+  // Melebihi kapasitas ruang: ditahan browser, WhatsApp tidak terbuka.
+  await page.locator("#rsv-orang").fill("31");
+  await page.getByRole("button", { name: "Kirim reservasi via WhatsApp" }).click();
+  expect(await jendelaDibuka(page)).toHaveLength(0);
+
+  await page.locator("#rsv-orang").fill("25");
+  await page.getByRole("button", { name: "Kirim reservasi via WhatsApp" }).click();
+  await expect(page.getByText("WhatsApp dibuka.")).toBeVisible();
+  const pesan = new URL((await jendelaDibuka(page))[0]).searchParams.get("text") ?? "";
+  expect(pesan).toContain("*Paket:* Private Room");
+  expect(pesan).toContain("*Jumlah orang:* 25");
+});
