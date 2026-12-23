@@ -10,10 +10,13 @@ import { GiftSetHeroChip, GiftSetHeroTag } from "@/components/GiftSet";
 import GiftSetPriceList from "@/components/GiftSetPriceList";
 import GreetingCardViewer from "@/components/GreetingCardViewer";
 import GiftTagSway from "@/components/GiftTagSway";
+import PitaRamadhan from "@/components/PitaRamadhan";
+import { SambutanLebaran } from "@/components/SambutanLebaran";
 import { formatDate } from "@/lib/articles";
 import { giftSetMinPrice, giftSetWa } from "@/lib/gift-set";
 import { bestSellers, minPrice } from "@/lib/menu";
 import { revealDelay } from "@/lib/motion";
+import { musimAktif } from "@/lib/musim";
 import { getLatestArticles } from "@/lib/sanity/queries";
 import { services } from "@/lib/services";
 import { rupiah, site, waLink } from "@/lib/site";
@@ -47,9 +50,12 @@ export const revalidate = 60;
 export default async function Home() {
   const latest = await getLatestArticles(3);
   const activeRooms = rooms.filter((r) => r.enabled);
+  const aktif = musimAktif();
 
   return (
     <PageTransition>
+      {aktif?.tema === "lebaran" && <SambutanLebaran musim={aktif.musim} />}
+
       {/* Hero */}
       <section className="pb-20 pt-4 sm:pt-6">
         <div className="container-x text-center">
@@ -80,6 +86,7 @@ export default async function Home() {
             <GiftSetHeroChip minPrice={rupiah(giftSetMinPrice)} />
           </HeroBanner>
           <GiftTagSway />
+          {aktif?.tema === "ramadhan" && <PitaRamadhan musim={aktif.musim} className="mt-4 sm:mt-6" />}
 
           <div className="hero-rise mt-14 flex flex-col justify-between gap-2 border-b border-black/10 pb-4 text-left [--delay:.16s] sm:mt-20 sm:flex-row sm:items-end">
             <div>

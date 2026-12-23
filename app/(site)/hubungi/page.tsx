@@ -5,8 +5,11 @@ import { Check, ChevronRight, Clock, Facebook, Instagram, MapPin, Megaphone, Mop
 import PageTransition from "@/components/PageTransition";
 import SuasanaSlider from "@/components/SuasanaSlider";
 import GiftSetPriceList from "@/components/GiftSetPriceList";
+import PitaRamadhan from "@/components/PitaRamadhan";
+import { ProfilLebaran } from "@/components/SambutanLebaran";
 import { giftSetMinPrice, giftSetWa } from "@/lib/gift-set";
 import { revealDelay } from "@/lib/motion";
+import { musimAktif } from "@/lib/musim";
 import { addressText, rupiah, site, waLink } from "@/lib/site";
 import { rooms, venueGallery } from "@/lib/venue";
 
@@ -17,6 +20,9 @@ export const metadata: Metadata = {
   title: "Hubungi Kami",
   description: "Semua tautan penting Nawwaf & Friends dalam satu halaman: pesan via WhatsApp, menu, catering, aqiqah, venue, sosial media, dan lokasi.",
 };
+
+// Supaya tampilan Ramadhan dan Lebaran berganti sendiri menurut tanggal (lib/musim.ts).
+export const revalidate = 3600;
 
 type QuickLink = { href: string; label: string; note?: string; Icon: typeof Whatsapp; external?: boolean };
 
@@ -64,30 +70,37 @@ const socials = [
 ].filter((s) => s.href);
 
 export default function HubungiPage() {
+  const aktif = musimAktif();
+
   return (
     <PageTransition>
-      <div className="container-x overflow-x-clip pb-20 pt-10 sm:pt-14">
-        {/* Profil */}
-        <header className="mx-auto flex max-w-xl flex-col items-center text-center">
-          <Image
-            src="/images/logo.webp"
-            alt={site.name}
-            width={112}
-            height={112}
-            preload
-            className="hero-rise h-20 w-20 rounded-full bg-white object-cover shadow-[0_12px_32px_-12px_rgb(42_16_19/0.35)] ring-4 ring-accent/30 sm:h-24 sm:w-24"
-          />
-          <h1 className="display-3 hero-rise mt-4 flex items-center gap-1.5 font-semibold [--delay:.06s]">
-            {site.name}
-            <span title="Terverifikasi" className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand text-white">
-              <Check width={13} height={13} strokeWidth={3} />
-              <span className="sr-only">Terverifikasi</span>
-            </span>
-          </h1>
-          <p className="hero-rise mt-1 text-sm text-muted [--delay:.12s]">Nasi Mandhi, Kebuli & Sajian Timur Tengah</p>
-        </header>
+      {aktif?.tema === "lebaran" && <ProfilLebaran musim={aktif.musim} />}
+      <div className={`container-x overflow-x-clip pb-20 ${aktif?.tema === "lebaran" ? "" : "pt-10 sm:pt-14"}`}>
+        {/* Profil; selama Lebaran sudah ada di dalam gerbang di atas */}
+        {aktif?.tema !== "lebaran" && (
+          <header className="mx-auto flex max-w-xl flex-col items-center text-center">
+            <Image
+              src="/images/logo.webp"
+              alt={site.name}
+              width={112}
+              height={112}
+              preload
+              className="hero-rise h-20 w-20 rounded-full bg-white object-cover shadow-[0_12px_32px_-12px_rgb(42_16_19/0.35)] ring-4 ring-accent/30 sm:h-24 sm:w-24"
+            />
+            <h1 className="display-3 hero-rise mt-4 flex items-center gap-1.5 font-semibold [--delay:.06s]">
+              {site.name}
+              <span title="Terverifikasi" className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand text-white">
+                <Check width={13} height={13} strokeWidth={3} />
+                <span className="sr-only">Terverifikasi</span>
+              </span>
+            </h1>
+            <p className="hero-rise mt-1 text-sm text-muted [--delay:.12s]">Nasi Mandhi, Kebuli & Sajian Timur Tengah</p>
+          </header>
+        )}
 
         <div className="mx-auto mt-6 max-w-xl space-y-3">
+          {aktif?.tema === "ramadhan" && <PitaRamadhan musim={aktif.musim} />}
+
           {/* Banner pesan antar */}
           <Link href="/menu" data-reveal className="group block rounded-3xl border border-black/10 bg-sand px-5 py-4 transition hover:border-ink">
             <span className="flex flex-wrap items-center gap-1.5">
