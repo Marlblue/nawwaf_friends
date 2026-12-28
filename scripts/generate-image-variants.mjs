@@ -26,9 +26,9 @@ const LADDER = [256, 384, 480, 640, 828, 1080, 1280, 1600];
 const MIN_SOURCE_BYTES = 15 * 1024;
 const QUALITY = 80;
 const EXTENSIONS = [".webp", ".png", ".jpg", ".jpeg"];
-// Foto menu sudah dipotong tangan dan tidak lewat loader (components/SiteImage.tsx).
+// images/menu/thumb sudah dipotong tangan ke 320px (lib/menu.ts), varian di bawahnya nyaris tidak menghemat.
 // public/bagikan berisi gambar pratinjau link (og:image), dibaca WhatsApp/Facebook apa adanya.
-const SKIP_DIRS = [OUT_DIR, path.join(PUBLIC_DIR, "images", "menu"), path.join(PUBLIC_DIR, "bagikan")];
+const SKIP_DIRS = [OUT_DIR, path.join(PUBLIC_DIR, "images", "menu", "thumb"), path.join(PUBLIC_DIR, "bagikan")];
 
 async function findSources(dir) {
   const results = [];

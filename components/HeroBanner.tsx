@@ -15,8 +15,7 @@ const photos = [
 const AUTOPLAY_MS = 4500;
 
 /**
- * Foto kedua dan seterusnya baru dipasang setelah foto pertama selesai dimuat. Ketiganya
- * berukuran penuh (220-250 KB, foto menu tidak punya varian, lihat SiteImage.tsx) dan dulu
+ * Foto kedua dan seterusnya baru dipasang setelah foto pertama selesai dimuat. Dulu ketiganya
  * diunduh serentak dengan prioritas tinggi, jadi foto pertama berebut koneksi dengan dua
  * foto yang belum tampil: di HP dengan koneksi lambat, foto hero baru muncul setelah 6,8
  * detik (Lighthouse CI, 3 November 2026). Foto kedua baru dibutuhkan AUTOPLAY_MS kemudian.

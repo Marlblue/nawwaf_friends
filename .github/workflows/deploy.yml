@@ -120,7 +120,11 @@ jobs:
       # berkas baru lalu mengganti namanya, bukan menimpa isinya, sehingga salinan di folder
       # lama tidak ikut berubah. --delete menyamakan isinya dengan hasil build; tmp/ (restart
       # Passenger) dan log dibiarkan.
+      #
+      # Batas waktu sendiri supaya upload yang menggantung berstatus "failure" dan diulang
+      # ulang-deploy.yml; job yang habis waktu berstatus "cancelled" dan tidak diulang.
       - name: Upload ke server
+        timeout-minutes: 8
         run: |
           ssh server "set -e; rm -rf ${APP_DIR}.incoming ${APP_DIR}.gagal; if [ -d ${APP_DIR} ]; then cp -al ${APP_DIR} ${APP_DIR}.incoming; else mkdir -p ${APP_DIR}.incoming; fi"
           rsync -az --delete \

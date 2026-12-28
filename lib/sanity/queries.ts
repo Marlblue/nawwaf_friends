@@ -16,6 +16,19 @@ async function fetchArticles<T>(query: string, params: QueryParams, fallback: T)
   return sanityClient.fetch<T>(query, params, { next: { tags: [ARTICLE_TAG] } });
 }
 
+/**
+ * Daftar slug dan isi artikel dibaca langsung dari API, bukan CDN Sanity. CDN bisa masih memberi
+ * data lama beberapa saat sesudah publish; kalau itu yang terbaca tepat sesudah webhook membuang
+ * cache, artikel baru 404 (kejadian di kalih-signature, 28 Desember 2026). Daftar kartu tetap
+ * lewat CDN: telat sebentar di sana tidak membuat halaman hilang.
+ */
+const directClient = sanityClient.withConfig({ useCdn: false });
+
+async function fetchDirect<T>(query: string, params: QueryParams, fallback: T): Promise<T> {
+  if (!sanityConfigured) return fallback;
+  return directClient.fetch<T>(query, params, { next: { tags: [ARTICLE_TAG], revalidate: 60 } });
+}
+
 // Tanggal terbit: publishedAt kalau diisi editor, kalau tidak tanggal dokumen dibuat.
 const PUBLISHED_AT = `coalesce(publishedAt, _createdAt)`;
 const ORDER = `| order(${PUBLISHED_AT} desc)`;
@@ -42,16 +55,19 @@ export const getLatestArticles = cache(async (limit: number): Promise<ArticleCar
   fetchArticles(`*[${FILTER}] ${ORDER} [0...$limit] {${CARD_FIELDS}}`, { limit }, []),
 );
 
-export const getArticleBySlug = cache(async (slug: string): Promise<Article | null> =>
-  fetchArticles(`*[${FILTER} && slug.current == $slug][0] {${CARD_FIELDS}, content, seo, "updatedAt": _updatedAt}`, { slug }, null),
-);
+export const getArticleBySlug = cache(async (slug: string): Promise<Article | null> => {
+  // Slug karangan berhenti di daftar yang ter-cache, supaya /artikel/<acak> tidak bisa dipakai
+  // menghabiskan jatah API Sanity (tanpa CDN, jatahnya jauh lebih kecil).
+  if (!(await getAllArticleSlugs()).includes(slug)) return null;
+  return fetchDirect(`*[${FILTER} && slug.current == $slug][0] {${CARD_FIELDS}, content, seo, "updatedAt": _updatedAt}`, { slug }, null);
+});
 
 export const getOtherArticles = cache(async (excludeSlug: string, limit: number): Promise<ArticleCard[]> =>
   fetchArticles(`*[${FILTER} && slug.current != $excludeSlug] ${ORDER} [0...$limit] {${CARD_FIELDS}}`, { excludeSlug, limit }, []),
 );
 
 export const getAllArticleSlugs = cache(async (): Promise<string[]> =>
-  fetchArticles(`*[${FILTER}].slug.current`, {}, []),
+  fetchDirect(`*[${FILTER}].slug.current`, {}, []),
 );
 
 /** Slug + tanggal revisi terakhir untuk app/sitemap.ts. */
