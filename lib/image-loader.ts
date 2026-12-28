@@ -4,7 +4,7 @@ import { VARIANT_LADDER, localImageVariants, localImageVersions } from "./localI
 /**
  * images.loaderFile (next.config.ts): gambar public/ disajikan dari varian buatan
  * scripts/generate-image-variants.mjs, bukan dari optimizer Next, supaya sharp tidak jalan di
- * hosting. Gambar yang `unoptimized` (foto menu, Sanity; lihat components/SiteImage.tsx)
+ * hosting. Gambar yang `unoptimized` (Sanity; lihat components/SiteImage.tsx)
  * tidak lewat sini. `quality` diabaikan: variannya dibuat dengan satu kualitas.
  */
 export default function imageLoader({ src, width }: ImageLoaderProps) {
