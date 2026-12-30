@@ -30,6 +30,7 @@ export type PaketReservasi = {
   id: string;
   nama: string;
   tempat: string;
+  foto: string;
   /** Batas isian jumlah orang; `awal` mengikuti jumlah potong lauk di `isi`. */
   tamu: { min: number; max: number; awal: number };
   isi: { optionId: string; jumlah: number }[];
@@ -43,6 +44,7 @@ export const paketReservasi: PaketReservasi[] = [
     id: "meja-keluarga",
     nama: "Meja Keluarga",
     tempat: "Meja di resto",
+    foto: "/images/menu/mix-half.webp",
     tamu: { min: 2, max: 15, awal: 5 },
     isi: [
       { optionId: "mix-half-tea", jumlah: 1 },
@@ -53,6 +55,7 @@ export const paketReservasi: PaketReservasi[] = [
     id: "private-room",
     nama: "Private Room",
     tempat: "Ruang tertutup ber-AC, hingga 30 orang",
+    foto: "/private-room.webp",
     tamu: { min: 10, max: 30, awal: 20 },
     isi: [
       { optionId: "mix-full-tea", jumlah: 2 },
@@ -64,6 +67,7 @@ export const paketReservasi: PaketReservasi[] = [
     id: "outdoor",
     nama: "Rombongan Outdoor",
     tempat: "Area semi-outdoor lantai atas, 80 sampai 100 orang",
+    foto: "/outdoor-atas-2.webp",
     tamu: { min: 20, max: 100, awal: 80 },
     isi: [],
     keterangan: "Nampan, prasmanan, atau nasi box. Menu dan harga disusun bersama admin sesuai jumlah tamu.",
@@ -72,6 +76,7 @@ export const paketReservasi: PaketReservasi[] = [
     id: "nasi-box",
     nama: "Nasi Box Diantar",
     tempat: "Untuk kantor, masjid, atau rumah",
+    foto: "/nasi-box.webp",
     tamu: { min: 10, max: 1000, awal: 50 },
     isi: [],
     keterangan: "Nasi mandhi atau kebuli dalam box. Harga mengikuti jumlah dan pilihan lauk.",

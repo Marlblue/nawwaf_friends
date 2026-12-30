@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+/* Hero /ramadhan: teks di samping gerbang. Menurut bentuk layar, bukan lebarnya saja, karena
+   iPad tegak yang lebarnya 1024px tidak menyisakan tempat di samping gerbang setinggi layar,
+   sedangkan HP yang direbahkan justru cuma muat dengan susunan ini. */
+@custom-variant samping (@media (min-width: 640px) and (min-aspect-ratio: 5/4));
+
 /*
  * Design system: layout lapang ala template Latte (sudut 32px, Poppins),
  * palet diambil dari logo Nawwaf & Friends: putih, maroon, amber.
@@ -751,36 +756,259 @@ html[data-reveal-ready] [data-reveal][data-revealed] {
   }
 }
 
-/* Tinggi layar pembuka. Batas vw menjaga dinding selalu selebar layar. */
-.gerbang-layar {
-  --h: max(clamp(560px, 100svh - 150px, 660px), 126vw);
+/* Layar pembuka: gerbang dan isinya pas satu layar di bawah header. --sisa adalah tempat untuk
+   teks yang berdiri di bawah gerbang. Batas bawah vw menjaga dinding selalu selebar layar,
+   batas atasnya menjaga tiang gerbang tidak keluar dari layar yang tinggi. Variabelnya di
+   section, bukan di gerbangnya, karena judul /ramadhan ikut diletakkan menurut --layar. */
+.layar-musim {
+  --sisa: 0px;
+  --penuh: calc(100svh - var(--header-h) - 1px);
+  --layar: max(min(var(--penuh) - var(--sisa), 200vw), 126vw);
+  min-height: var(--penuh);
+  /* Warna lantai di kaki dinding, supaya sisa layar di bawah gerbang terbaca sebagai lantainya. */
+  background-color: #d9ccbe;
 }
 
 @media (min-width: 560px) {
-  .gerbang-layar {
-    --h: max(clamp(600px, 100svh - 130px, 780px), 39vw);
+  .layar-musim {
+    --layar: max(min(var(--penuh) - var(--sisa), 118vw), 39vw);
   }
 }
 
-@media (min-width: 1024px) {
-  .gerbang-layar.gerbang-magrib {
-    --pusat: 71%;
+/* Baris kabar libur di bawah gerbang Lebaran ikut masuk hitungan satu layar. */
+.layar-musim-libur {
+  --sisa: 77px;
+}
+
+@media (min-width: 560px) {
+  .layar-musim-libur {
+    --sisa: 55px;
   }
+}
+
+/* Di layar pendek gerbangnya tidak bisa mengecil lagi tanpa menyingkap tepi dinding, jadi
+   teksnya naik menutupi lantai pelataran, bukan melewati layar. */
+.layar-musim-teks {
+  --sisa: 206px;
+  display: flex;
+  flex-direction: column;
+  background-color: #2c0406;
+}
+
+.layar-musim-teks .gerbang-layar {
+  flex-shrink: 0;
+  margin-bottom: min(0px, var(--penuh) - var(--sisa) - var(--layar));
+}
+
+.layar-musim-bawah {
+  position: relative;
+  background: #2c0406;
+}
+
+.layar-musim-bawah::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 100%;
+  height: 56px;
+  background: linear-gradient(transparent, #2c0406);
+}
+
+.layar-musim-judul {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(var(--layar) * 0.29);
+  font-size: calc(var(--layar) * 0.056);
+  line-height: 1.04;
+  text-align: center;
+}
+
+@media (min-width: 560px) {
+  .layar-musim-teks {
+    --layar: max(min(var(--penuh) - var(--sisa), 100vw), 39vw);
+  }
+  .layar-musim-judul {
+    top: calc(var(--layar) * 0.255);
+    font-size: calc(var(--layar) * 0.052);
+  }
+  .layar-musim-teks .gerbang-layar {
+    --matahari: 31%;
+  }
+}
+
+/* Teks di samping: kolomnya dari tepi container-x sampai bingkai gerbang, yang tepi kirinya
+   0,56 kali tingginya dari pusat. Di layar tinggi gerbangnya bergeser ke kanan supaya judulnya
+   tidak menimpa bingkai, tapi bukaannya tetap utuh di layar. */
+@media (min-width: 640px) and (min-aspect-ratio: 5/4) {
+  .layar-musim-teks {
+    --sisa: 0px;
+    --layar: max(min(var(--penuh), 69vw), 39vw);
+    --kiri: max(40px, 50vw - 660px);
+    --pusat-musim: max(71vw, min(100vw - var(--layar) * 0.44, var(--kiri) + 33vw + var(--layar) * 0.56));
+    --kolom: calc(var(--pusat-musim) - var(--layar) * 0.56 - var(--kiri) - 16px);
+  }
+  .layar-musim-teks .gerbang-layar {
+    --pusat: var(--pusat-musim);
+    --matahari: 27%;
+  }
+  .layar-musim-bawah {
+    max-width: var(--kolom);
+    background: none;
+  }
+  .layar-musim-bawah::before {
+    content: none;
+  }
+  .layar-musim-judul {
+    position: static;
+    font-size: min(82px, 4.3vw, var(--kolom) / 7.3);
+    text-align: left;
+  }
+}
+
+.gerbang-layar {
+  --h: var(--layar);
 }
 
 .gerbang-profil {
   --h: clamp(400px, 112vw, 470px);
 }
 
+/* Menurut lebar pitanya sendiri (@container di PitaRamadhan.tsx), bukan lebar layar: di
+   /hubungi kolomnya tetap 576px walau layarnya 1920px. Di bawah 350px gerbangnya ikut
+   mengecil, karena pada ukuran penuh bingkainya sampai ke bawah judul. */
 .gerbang-pita {
-  --h: 180px;
-  --pusat: calc(100% - 86px);
+  --h: clamp(150px, 42.86cqw + 30px, 180px);
+  --pusat: calc(100% - clamp(62px, 34.3cqw - 34px, 86px));
 }
 
-@media (min-width: 640px) {
+@container (min-width: 35rem) {
   .gerbang-pita {
     --h: 240px;
     --pusat: calc(100% - 190px);
+  }
+}
+
+/* Slide Ramadhan di hero beranda (components/SlideRamadhan.tsx). Kotaknya absolut, jadi tinggi
+   hero tetap ditentukan isi slide lama dan tidak berubah saat slide berganti. */
+.hero-musim {
+  container-type: size;
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  /* Berakhir di warna dinding, supaya puncak dinding tidak terbaca sebagai garis di HP. */
+  background: linear-gradient(#2c0406, #4a080b 36%);
+}
+
+.hero-musim > * {
+  position: absolute;
+  inset-inline: 0;
+}
+
+/* Lantai pelataran terang, titik slider yang putih hilang di atasnya. */
+.hero-musim::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 84px;
+  background: linear-gradient(transparent, rgb(20 6 8 / 0.75));
+  pointer-events: none;
+}
+
+.hero-musim-teks {
+  --ruang: 184px; /* tempat teks di atas gerbang, sama dengan di .gerbang-slide */
+  top: 0;
+  bottom: calc(min(100cqh - var(--ruang), 114cqw) - 8px);
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 16px;
+  text-align: center;
+}
+
+/* Batas cqw menjaga bukaan gerbang utuh di HP sempit. */
+.gerbang-slide {
+  --ruang: 184px;
+  --h: min(100cqh - var(--ruang), 114cqw);
+  position: absolute;
+  bottom: 0;
+  background: none; /* latar bawaannya memotong gradasi .hero-musim dengan garis lurus */
+}
+
+/* Gerbangnya lebih pendek dari kotaknya, jadi tepi atas dan samping dinding dipudarkan. */
+.gerbang-slide .gerbang-panggung {
+  mask-image: linear-gradient(transparent, #000 8%), linear-gradient(90deg, transparent, #000 20%, #000 90%, transparent);
+  mask-composite: intersect;
+}
+
+@container (min-width: 500px) {
+  .hero-musim-teks,
+  .gerbang-slide {
+    --ruang: 220px;
+  }
+}
+
+@container (min-width: 900px) {
+  .hero-musim-teks {
+    bottom: 0;
+    align-items: flex-start;
+    padding-inline: clamp(40px, 4.3cqw, 56px);
+    text-align: left;
+  }
+  .gerbang-slide {
+    --h: 100cqh;
+    --pusat: 72%;
+  }
+  .gerbang-slide .gerbang-panggung {
+    mask-image: none;
+  }
+}
+
+/* Lebih ke kiri sedikit, supaya lentera kanannya tidak terpotong tepi kotak. */
+@container (min-width: 1200px) {
+  .gerbang-slide {
+    --pusat: 70%;
+  }
+}
+
+/* Pergantian slide Ramadhan dan slide foto. Teks yang pergi hilang lebih dulu, baru yang datang
+   muncul: kalau serentak, dua judul sempat saling menimpa. */
+.hero-musim,
+.hero-musim-teks,
+.hero-isi {
+  transition:
+    opacity 0.5s ease-in-out 0.45s,
+    visibility 0s;
+}
+
+.hero-musim {
+  transition-duration: 0.9s, 0s;
+  transition-delay: 0s;
+}
+
+.hero-musim[inert],
+.hero-musim[inert] .hero-musim-teks,
+.hero-isi[inert] {
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 0.3s ease-in-out,
+    visibility 0s 0.3s;
+}
+
+.hero-musim[inert] {
+  transition-duration: 0.9s, 0s;
+  transition-delay: 0s, 0.9s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-musim,
+  .hero-musim .hero-musim-teks,
+  .hero-isi,
+  .hero-musim[inert],
+  .hero-musim[inert] .hero-musim-teks,
+  .hero-isi[inert] {
+    transition: none;
   }
 }
 
@@ -805,7 +1033,7 @@ html[data-reveal-ready] [data-reveal][data-revealed] {
 }
 
 /* Di tablet judulnya memenuhi puncak kubah, tempat sabitnya. */
-@media (min-width: 560px) and (max-width: 1023px) {
+@media (min-width: 560px) and (max-aspect-ratio: 5/4) {
   .gerbang-layar .gerbang-sabit {
     display: none;
   }
@@ -924,10 +1152,31 @@ html[data-reveal-ready] [data-reveal][data-revealed] {
     font-size: calc(var(--h) * 0.1);
   }
   .gerbang-layar .gerbang-ucapan {
-    padding-top: calc(var(--h) * 0.14);
+    padding-top: calc(var(--h) * 0.125);
+  }
+}
+
+/* Ucapannya harus selesai sebelum garis pelataran (sekitar 0,75 kali --h), juga di layar pendek. */
+.gerbang-layar .gerbang-teks {
+  margin-top: calc(var(--h) * 0.02);
+  font-size: clamp(14px, var(--h) * 0.0225, 19px);
+  line-height: 1.5;
+}
+
+/* HP yang direbahkan: judul mengecil, karena teksnya tidak bisa lebih kecil lagi. */
+@media (min-width: 560px) and (max-height: 500px) {
+  .gerbang-layar .gerbang-judul {
+    font-size: calc(var(--h) * 0.076);
   }
   .gerbang-layar .gerbang-teks {
-    font-size: 17px;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+}
+
+@media (max-width: 559px) {
+  .gerbang-layar .gerbang-ucapan {
+    padding-top: calc(var(--h) * 0.175);
   }
 }
 

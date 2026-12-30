@@ -12,7 +12,7 @@ import Image from "./SiteImage";
 export function SambutanLebaran({ musim }: { musim: Musim }) {
   const libur = kabarLibur(musim);
   return (
-    <section aria-label="Ucapan Idulfitri">
+    <section aria-label="Ucapan Idulfitri" className={`layar-musim ${libur ? "layar-musim-libur" : ""}`}>
       <Gerbang suasana="pagi" utama className="gerbang-layar">
         <div className="gerbang-ucapan">
           <p className={`${arefRuqaa.className} gerbang-judul`}>

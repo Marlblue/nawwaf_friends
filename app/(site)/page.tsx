@@ -10,7 +10,7 @@ import { GiftSetHeroChip, GiftSetHeroTag } from "@/components/GiftSet";
 import GiftSetPriceList from "@/components/GiftSetPriceList";
 import GreetingCardViewer from "@/components/GreetingCardViewer";
 import GiftTagSway from "@/components/GiftTagSway";
-import PitaRamadhan from "@/components/PitaRamadhan";
+import SlideRamadhan from "@/components/SlideRamadhan";
 import { SambutanLebaran } from "@/components/SambutanLebaran";
 import { formatDate } from "@/lib/articles";
 import { giftSetMinPrice, giftSetWa } from "@/lib/gift-set";
@@ -59,7 +59,10 @@ export default async function Home() {
       {/* Hero */}
       <section className="pb-20 pt-4 sm:pt-6">
         <div className="container-x text-center">
-          <HeroBanner corner={<GiftSetHeroTag minPrice={rupiah(giftSetMinPrice)} />}>
+          <HeroBanner
+            corner={<GiftSetHeroTag minPrice={rupiah(giftSetMinPrice)} />}
+            slideMusim={aktif?.tema === "ramadhan" ? <SlideRamadhan musim={aktif.musim} /> : undefined}
+          >
             <p className="eyebrow hero-rise whitespace-nowrap rounded-full border border-white/25 bg-white/15 px-3 py-1 text-xs text-white backdrop-blur-md sm:px-4 sm:py-1.5 sm:text-sm">
               <span className="truck-wind text-accent">
                 <svg className="truck-wind-lines" width="16" height="20" viewBox="0 0 16 20" aria-hidden="true">
@@ -86,7 +89,6 @@ export default async function Home() {
             <GiftSetHeroChip minPrice={rupiah(giftSetMinPrice)} />
           </HeroBanner>
           <GiftTagSway />
-          {aktif?.tema === "ramadhan" && <PitaRamadhan musim={aktif.musim} className="mt-4 sm:mt-6" />}
 
           <div className="hero-rise mt-14 flex flex-col justify-between gap-2 border-b border-black/10 pb-4 text-left [--delay:.16s] sm:mt-20 sm:flex-row sm:items-end">
             <div>
