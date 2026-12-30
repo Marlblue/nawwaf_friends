@@ -42,25 +42,25 @@ export default function RamadhanPage() {
 
   return (
     <PageTransition>
-      {/* Di HP judulnya di langit dalam gerbang dan sisanya di bawah; mulai lg semuanya di dinding kiri. */}
-      <section className="relative bg-[#2c0406] text-white">
+      {/* Di layar tegak judulnya di langit dalam gerbang dan sisanya di bawah; di layar melebar
+          semuanya di dinding kiri. */}
+      <section className="layar-musim layar-musim-teks relative text-white">
         <Gerbang suasana="magrib" utama className="gerbang-layar" />
-        <div className="container-x lg:absolute lg:inset-0 lg:flex lg:flex-col lg:items-start lg:justify-center lg:pb-[8%]">
-          <h1
-            className={`${arefRuqaa.className} absolute inset-x-0 top-[calc(max(clamp(560px,100svh-150px,660px),126vw)*0.29)] text-center text-[32px] leading-[1.04] text-[#ffe3b3] min-[560px]:top-[calc(max(clamp(600px,100svh-130px,780px),39vw)*0.245)] min-[560px]:text-[36px] lg:static lg:text-left lg:text-[clamp(42px,4.3vw,82px)]`}
-          >
+        <div className="mt-auto samping:absolute samping:inset-0 samping:mt-0 samping:flex samping:flex-col samping:justify-center samping:pl-[var(--kiri)] samping:lg:pb-[8%]">
+          <h1 className={`${arefRuqaa.className} layar-musim-judul text-[#ffe3b3]`}>
             <span className="block">Buka bersama,</span>
             <span className="block">satu nampan</span>
           </h1>
-          <div className="mx-auto max-w-[420px] pb-12 pt-2 text-center lg:mx-0 lg:max-w-[min(420px,32vw)] lg:pb-0 lg:pt-10 lg:text-left">
-            <p className="text-base leading-relaxed text-white/90 xl:text-lg">
+          <div className="layar-musim-bawah px-5 pb-5 pt-2 text-center samping:p-0 samping:pt-4 samping:text-left samping:lg:pt-10">
+            <p className="mx-auto max-w-[420px] text-balance text-[15px] leading-normal text-white/90 samping:mx-0 samping:text-wrap lg:text-base lg:leading-relaxed xl:text-lg">
               {musim
                 ? `Mandhi dan kebuli hangat untuk keluarga, kantor, dan komunitas. Ramadhan ${hijriah} H ${ramadhan.ditetapkan ? "mulai" : "diperkirakan mulai"} ${tanggalPanjang(ramadhan.mulai)}${ramadhan.ditetapkan ? "" : ", menunggu sidang isbat"}.`
                 : `Reservasi Ramadhan ${hijriah} H sudah ditutup. Menu dan ruangnya tetap bisa dipesan setiap hari.`}
             </p>
-            <div className="mt-7 flex flex-wrap justify-center gap-3 lg:justify-start">
+            {/* Di HP kedua tombol berhenti sebelum tombol WhatsApp melayang, yang sebaris dengannya. */}
+            <div className="mt-4 flex gap-2 pr-16 *:flex-auto *:px-3 max-[379px]:*:text-sm min-[560px]:justify-center min-[560px]:gap-3 min-[560px]:pr-0 min-[560px]:*:flex-none min-[560px]:*:px-6 max-lg:samping:*:px-4 samping:justify-start samping:lg:mt-7 samping:lg:flex-wrap">
               <a href={musim ? "#reservasi" : "/venue"} className="btn btn-accent">
-                {musim ? "Reservasi tempat" : "Lihat venue"} <ArrowRight width={18} height={18} />
+                {musim ? "Reservasi tempat" : "Lihat venue"} <ArrowRight width={18} height={18} className="max-[559px]:hidden max-lg:samping:hidden" />
               </a>
               <a href="#menu" className="btn border border-white/40 text-white hover:bg-white hover:text-ink">
                 Lihat menu
