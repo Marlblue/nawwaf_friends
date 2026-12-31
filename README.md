@@ -79,7 +79,7 @@ setiap artikel dipublish, jadi tulisan baru langsung tampil tanpa deploy ulang (
 `.github/workflows/sanity-backup.yml` menyalin semua dokumen yang sudah dipublish ke
 `production.ndjson` setiap hari jam 03.30 WIB, disimpan 90 hari; berkas gambarnya ikut
 setiap tanggal 1 dan disimpan 35 hari. Draft di Studio tidak ikut. Tanpa token, karena
-dataset-nya publik. Kalau gagal, grup Telegram dikabari.
+dataset-nya publik. Kalau gagal, workflow-nya merah dan GitHub mengirim email.
 
 Memulihkan artikel yang terhapus atau tertimpa:
 
@@ -96,8 +96,7 @@ Backup manual dari laptop: `node scripts/backup-sanity.mjs [folder] [--gambar]`.
 
 `.github/workflows/deploy.yml` jalan setiap push ke `main`: lint, audit, build di runner
 GitHub (RAM shared hosting tidak cukup untuk `next build`), kirim hasilnya lewat rsync,
-lalu restart Passenger dengan menyentuh `tmp/restart.txt`. Hasilnya dikabarkan ke grup
-Telegram.
+lalu restart Passenger dengan menyentuh `tmp/restart.txt`. Kalau gagal, workflow-nya merah dan GitHub mengirim email.
 
 - Env var server (URL Apps Script, `FORMS_SHARED_SECRET`, `SANITY_REVALIDATE_SECRET`,
   `OPS_ALERT_WEBHOOK_URL`) diisi di cPanel > Setup Node.js App.
@@ -115,7 +114,4 @@ setelah deploy hijau):
 `cd ~ && rm -rf nawwafresto.gagal && mv nawwafresto nawwafresto.gagal && mv nawwafresto.previous nawwafresto && touch nawwafresto/tmp/restart.txt`.
 
 Situs dipantau dari luar repo ini: UptimeRobot mengecek tiap 5 menit dan mengabari lewat
-email, sedangkan workflow di `Marlblue/website-ops` mengecek situs (termasuk halaman parkir
-domain), link rusak, dan masa berlaku domain, lalu mengabari grup Telegram. Ketiganya dulu
-ada di repo ini (`uptime.yml`, `cek-link.yml`, `domain.yml`) dan dipindah 1 Desember 2026
-supaya semua situs klien dipantau dari satu tempat.
+email. Link rusak dan masa berlaku domain tidak dipantau otomatis.
